@@ -67,7 +67,80 @@ public class Main implements Callable<Integer> {
             description = "В режиме наблюдения пересобирать посты за последние N дней, чтобы обновить лайки и комментарии")
     int lookbackDays;
 
+    @Override
+    public Integer call() throws Exception {
+        if (token == null || token.isBlank()) token = System.getenv("VK_TOKEN");
+        if (token == null || token.isBlank()) token = readDotEnv(Path.of(".env"), "VK_TOKEN");
+        if (token == null || token.isBlank()) {
+            System.err.println("Не найден ключ VK: передайте --token, задайте VK_TOKEN или положите его в .env");
+            return 2;
+        }
+        if (groupsFile != null) groups.addAll(readGroupsFile(groupsFile));
+        if (groups.isEmpty()) {
+            System.err.println("Укажите паблики: --groups или --groups-file");
+            return 2;
+        }
 
+        VkApiClient client = new VkApiClient(token, rps);
+        LocalDate from = since;
+        do {
+            long failed = runOnce(client, from, until);
+            if (failed > 0) {
+                LOG.error("Не доставлено в Kafka сообщений: {}", failed);
+                if (everyMinutes <= 0) return 1;
+            }
+            if (everyMinutes > 0) {
+                LOG.info("Следующий проход через {} мин", everyMinutes);
+                Thread.sleep(everyMinutes * 60_000L);
+                from = LocalDate.now(ZoneId.of("Europe/Moscow")).minusDays(lookbackDays);
+            }
+        } while (everyMinutes > 0);
+        return 0;
+    }
+
+    private long runOnce(VkApiClient client, LocalDate from, LocalDate to) throws IOException {
+        FileSink file = sinkType != SinkType.kafka ? new FileSink(outDir) : null;
+        KafkaSink kafka = sinkType != SinkType.file ? new KafkaSink(kafkaBootstrap, topicPrefix) : null;
+        try (Sink sink = combine(file, kafka)) {
+            new Collector(client, sink, maxPosts, !noComments).run(groups, from, to);
+        }
+        if (file != null) LOG.info("Файлы: {}", file.runDir.toAbsolutePath());
+        return kafka == null ? 0 : kafka.failedCount();
+    }
+
+    private static Sink combine(Sink a, Sink b) {
+        if (a == null) return b;
+        if (b == null) return a;
+        return new Sink() {
+            @Override public void group(com.fasterxml.jackson.databind.JsonNode g) throws IOException { a.group(g); b.group(g); }
+            @Override public void post(com.fasterxml.jackson.databind.JsonNode p) throws IOException { a.post(p); b.post(p); }
+            @Override public void comment(com.fasterxml.jackson.databind.JsonNode c) throws IOException { a.comment(c); b.comment(c); }
+            @Override public void close() throws IOException {
+                try { a.close(); } finally { b.close(); }
+            }
+        };
+    }
+
+    static List<String> readGroupsFile(Path file) throws IOException {
+        List<String> out = new ArrayList<>();
+        for (String line : Files.readAllLines(file)) {
+            line = line.strip();
+            if (line.isEmpty() || line.startsWith("#")) continue;
+            String first = line.split(",", 2)[0].strip();
+            if (first.equalsIgnoreCase("screen_name")) continue;
+            out.add(first);
+        }
+        return out;
+    }
+
+    private static String readDotEnv(Path file, String key) throws IOException {
+        if (!Files.exists(file)) return null;
+        for (String line : Files.readAllLines(file)) {
+            line = line.strip();
+            if (line.startsWith(key + "=")) return line.substring(key.length() + 1).strip();
+        }
+        return null;
+    }
 
     public static void main(String[] args) {
         CommandLine cli = new CommandLine(new Main());
