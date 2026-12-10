@@ -82,6 +82,21 @@ services:
     command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
     restart: unless-stopped
 
+  collector:
+    build: ./collector
+    profiles: ["collect"]
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    environment:
+      VK_TOKEN: ${VK_TOKEN}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      COLLECTOR_SINK: both
+    command: ["--groups-file", "/config/sources.csv", "--out-dir", "/data", "--every-minutes", "60", "--lookback-days", "3"]
+    volumes:
+      - ./config:/config:ro
+      - ./data:/data
+    depends_on:
+      kafka: { condition: service_healthy }
+
 volumes:
   kafka-data:
   mongo-data:
