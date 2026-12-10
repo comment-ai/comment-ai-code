@@ -39,6 +39,19 @@ services:
       retries: 12
     restart: unless-stopped
 
+  api:
+    build: ./api
+    environment:
+      <<: *clickhouse-env
+      REDIS_URL: redis://redis:6379/0
+      CORS_ORIGINS: http://localhost:5173,http://localhost:3001
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      clickhouse: { condition: service_healthy }
+      redis: { condition: service_started }
+    restart: unless-stopped
+
   mongo:
     image: mongo:7
     environment:
