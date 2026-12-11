@@ -79,7 +79,7 @@ services:
       - "127.0.0.1:8123:8123"
       - "127.0.0.1:9000:9000"
     volumes:
-      - ./clickhouse/init:/docker-entrypoint-initdb.d:ro
+      - ./clickhouse/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
       - clickhouse-data:/var/lib/clickhouse
     ulimits:
       nofile: { soft: 262144, hard: 262144 }
@@ -89,6 +89,26 @@ services:
       timeout: 5s
       retries: 10
     restart: unless-stopped
+
+  # Запуск ETL: задайте PSEUDONYMIZE_SALT в .env и выполните
+  # docker compose --profile ingest up -d --build
+  # Для существующего тома ClickHouse сначала примените clickhouse/schema.sql вручную.
+  ingest:
+    build: ./ingest
+    profiles: ["ingest"]
+    environment:
+      <<: *clickhouse-env
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      MONGO_HOST: mongo
+      MONGO_USER: ${MONGO_USER}
+      MONGO_PASSWORD: ${MONGO_PASSWORD}
+      PSEUDONYMIZE_SALT: ${PSEUDONYMIZE_SALT:-}
+    volumes:
+      - ./config:/app/config:ro
+    depends_on:
+      kafka: { condition: service_healthy }
+      mongo: { condition: service_healthy }
+      clickhouse: { condition: service_healthy }
 
   redis:
     image: redis:7-alpine
