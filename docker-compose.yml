@@ -109,6 +109,7 @@ services:
       kafka: { condition: service_healthy }
       mongo: { condition: service_healthy }
       clickhouse: { condition: service_healthy }
+    restart: unless-stopped
 
   redis:
     image: redis:7-alpine
