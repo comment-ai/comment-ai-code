@@ -109,6 +109,7 @@ services:
       kafka: { condition: service_healthy }
       mongo: { condition: service_healthy }
       clickhouse: { condition: service_healthy }
+    restart: unless-stopped
 
   redis:
     image: redis:7-alpine
@@ -140,6 +141,17 @@ services:
     volumes:
       - ./config:/config:ro
       - ./data:/data
+    depends_on:
+      kafka: { condition: service_healthy }
+
+  kafka-ui:
+    image: kafbat/kafka-ui:v1.0.0
+    profiles: ["tools"]
+    environment:
+      KAFKA_CLUSTERS_0_NAME: local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+    ports:
+      - "127.0.0.1:8080:8080"
     depends_on:
       kafka: { condition: service_healthy }
 
