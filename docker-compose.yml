@@ -115,6 +115,19 @@ services:
     command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
     restart: unless-stopped
 
+  spark:
+    image: apache/spark:3.5.3-python3
+    profiles: ["spark"]
+    environment:
+      SPARK_LOCAL_IP: 127.0.0.1
+    entrypoint: ["/opt/spark/bin/spark-submit", "--master", "local[2]", "/opt/jobs/problem_map.py"]
+    command: ["--out", "/output"]
+    volumes:
+      - ./spark/jobs:/opt/jobs:ro
+      - ./config:/config:ro
+      - ./data:/data:ro
+      - ./data/spark_out:/output
+
   collector:
     build: ./collector
     profiles: ["collect"]
