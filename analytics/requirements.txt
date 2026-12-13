@@ -4,6 +4,6 @@ scipy>=1.13
 scikit-learn>=1.5
 networkx>=3.3
 matplotlib>=3.9
-clickhouse-connect==0.8.3
+clickhouse-connect==0.8.18
 jupyterlab>=4.2
 pytest>=8
