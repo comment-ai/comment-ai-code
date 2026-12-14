@@ -218,3 +218,38 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Дополнительные правила проекта VK City Complaints
+# секреты
+.env
+*.env
+!.env.example
+
+# данные и артефакты — в git не кладём (объём + персональные данные)
+data/
+analytics/reports/
+models/
+*.parquet
+*.gexf
+.claude/settings.local.json
+
+# сборка
+target/
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# IDE и ОС
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+
+# Local integration materials
+/vk-integration-v*/
+/vk-integration-v*.zip
