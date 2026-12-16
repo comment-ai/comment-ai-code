@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+
+jobs:
+  collector:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17", cache: maven, cache-dependency-path: collector/pom.xml }
+      - run: mvn -B -q package
+        working-directory: collector
+
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: "**/requirements.txt" }
+      - run: pip install -r ingest/requirements.txt -r api/requirements.txt -r analytics/requirements.txt
+      - name: ingest tests
+        run: python -m pytest -q tests
+        working-directory: ingest
+      - name: api tests
+        run: python -m pytest -q tests
+        working-directory: api
+      - name: analytics tests
+        run: python -m pytest -q tests
+        working-directory: analytics
+
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp .env.example .env && docker compose config --quiet
+      - run: docker compose build ingest api

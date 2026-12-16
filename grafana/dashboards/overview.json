@@ -1,0 +1,284 @@
+{
+  "uid": "vk-city-overview",
+  "title": "Городские жалобы — обзор",
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": true,
+  "time": {
+    "from": "now-90d",
+    "to": "now"
+  },
+  "timezone": "Europe/Moscow",
+  "tags": [
+    "vk"
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "model",
+        "label": "Модель разметки",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "clickhouse"
+        },
+        "query": "SELECT DISTINCT model FROM vk.post_labels",
+        "definition": "SELECT DISTINCT model FROM vk.post_labels",
+        "current": {
+          "text": "keywords",
+          "value": "keywords"
+        },
+        "refresh": 1
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Постов",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "rawSql": "SELECT uniqExact(group_id, post_id) AS posts FROM vk.v_post_categories WHERE model = '${model}' AND $__timeFilter(created_at)"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Из них похожи на жалобы",
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "rawSql": "SELECT uniqExactIf((group_id, post_id), is_complaint = 1) AS complaints FROM vk.v_post_categories WHERE model = '${model}' AND $__timeFilter(created_at)"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Комментариев",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "rawSql": "SELECT count() AS comments FROM vk.comments FINAL WHERE $__timeFilter(created_at)"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Пабликов",
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "rawSql": "SELECT count() AS groups FROM vk.groups FINAL"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Посты по категориям (в день)",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 16,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "rawSql": "SELECT toStartOfDay(created_at) AS time, category, uniqExact(group_id, post_id) AS posts FROM vk.v_post_categories WHERE model = '${model}' AND $__timeFilter(created_at) AND category != 'другое' GROUP BY time, category ORDER BY time"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "barchart",
+      "title": "Категории",
+      "gridPos": {
+        "x": 16,
+        "y": 4,
+        "w": 8,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "options": {
+        "orientation": "horizontal",
+        "xField": "category"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "rawSql": "SELECT category, uniqExact(group_id, post_id) AS posts FROM vk.v_post_categories WHERE model = '${model}' AND $__timeFilter(created_at) GROUP BY category ORDER BY posts DESC"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "table",
+      "title": "Активность: день недели × час (1 — пн)",
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 24,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "rawSql": "SELECT toDayOfWeek(created_at) AS weekday, uniqExactIf((group_id, post_id), toHour(created_at) = 0) AS h00, uniqExactIf((group_id, post_id), toHour(created_at) = 1) AS h01, uniqExactIf((group_id, post_id), toHour(created_at) = 2) AS h02, uniqExactIf((group_id, post_id), toHour(created_at) = 3) AS h03, uniqExactIf((group_id, post_id), toHour(created_at) = 4) AS h04, uniqExactIf((group_id, post_id), toHour(created_at) = 5) AS h05, uniqExactIf((group_id, post_id), toHour(created_at) = 6) AS h06, uniqExactIf((group_id, post_id), toHour(created_at) = 7) AS h07, uniqExactIf((group_id, post_id), toHour(created_at) = 8) AS h08, uniqExactIf((group_id, post_id), toHour(created_at) = 9) AS h09, uniqExactIf((group_id, post_id), toHour(created_at) = 10) AS h10, uniqExactIf((group_id, post_id), toHour(created_at) = 11) AS h11, uniqExactIf((group_id, post_id), toHour(created_at) = 12) AS h12, uniqExactIf((group_id, post_id), toHour(created_at) = 13) AS h13, uniqExactIf((group_id, post_id), toHour(created_at) = 14) AS h14, uniqExactIf((group_id, post_id), toHour(created_at) = 15) AS h15, uniqExactIf((group_id, post_id), toHour(created_at) = 16) AS h16, uniqExactIf((group_id, post_id), toHour(created_at) = 17) AS h17, uniqExactIf((group_id, post_id), toHour(created_at) = 18) AS h18, uniqExactIf((group_id, post_id), toHour(created_at) = 19) AS h19, uniqExactIf((group_id, post_id), toHour(created_at) = 20) AS h20, uniqExactIf((group_id, post_id), toHour(created_at) = 21) AS h21, uniqExactIf((group_id, post_id), toHour(created_at) = 22) AS h22, uniqExactIf((group_id, post_id), toHour(created_at) = 23) AS h23 FROM vk.v_post_categories WHERE model = '${model}' AND $__timeFilter(created_at) GROUP BY weekday ORDER BY weekday"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "table",
+      "title": "Районы × категории",
+      "gridPos": {
+        "x": 0,
+        "y": 21,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "rawSql": "SELECT if(district = '', '(общегородские)', district) AS district, category, uniqExact(group_id, post_id) AS posts FROM vk.v_post_categories WHERE model = '${model}' AND $__timeFilter(created_at) GROUP BY district, category ORDER BY district, posts DESC"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "table",
+      "title": "Самые обсуждаемые посты",
+      "gridPos": {
+        "x": 12,
+        "y": 21,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "rawSql": "SELECT created_at, screen_name, substring(text, 1, 150) AS text, comments, likes, concat('https://vk.com/wall-', toString(group_id), '_', toString(post_id)) AS url FROM vk.v_posts WHERE $__timeFilter(created_at) ORDER BY comments DESC LIMIT 30"
+        }
+      ]
+    }
+  ]
+}
