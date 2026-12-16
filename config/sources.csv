@@ -1,0 +1,24 @@
+# kind: city — общегородской, district — районный, complaints — жалобы/подслушано
+screen_name,city,district,kind
+spb_today,Санкт-Петербург,,city
+o_st.petersburg,Санкт-Петербург,,city
+spb_2026,Санкт-Петербург,,city
+sanktpeterburg_group_98,Санкт-Петербург,,city
+zavtra_v_pitere,Санкт-Петербург,,city
+eightspb,Санкт-Петербург,,city
+podslushano_piter,Санкт-Петербург,,complaints
+pitereshaet,Санкт-Петербург,,complaints
+kolpino,Санкт-Петербург,Колпинский,district
+spbkirovsky,Санкт-Петербург,Кировский,district
+krasnogvardeiskiy_spb,Санкт-Петербург,Красногвардейский,district
+kalin_spb,Санкт-Петербург,Калининский,district
+vyb_spb,Санкт-Петербург,Выборгский,district
+moskow_district,Санкт-Петербург,Московский,district
+nevnews,Санкт-Петербург,Невский,district
+krasnoselskiy.raion,Санкт-Петербург,Красносельский,district
+frunzensky_district,Санкт-Петербург,Фрунзенский,district
+vesti_kurort,Санкт-Петербург,Курортный,district
+primor,Санкт-Петербург,Приморский,district
+top_centr,Санкт-Петербург,Центральный,district
+pet_spb,Санкт-Петербург,Петроградский,district
+frunzr,Санкт-Петербург,Фрунзенский,district
